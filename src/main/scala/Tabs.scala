@@ -1,6 +1,7 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcomponents.Css.rule
+import com.alecdorrington.laminarcss.Css.{rule, style}
+import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
 import scala.collection.mutable
 
@@ -82,7 +83,7 @@ object Tabs:
       styles,
       cls := "lc-tabs",
       div(
-        cls  := "lc-tab-strip",
+        stripStyle,
         role := "tablist",
         tabs.zipWithIndex.map((tab, index) => handle(tab, index, open, choose)),
       ),
@@ -100,9 +101,9 @@ object Tabs:
     : HtmlElement =
     val open = current.map(_ == index)
     button(
-      cls  := "lc-tab",
+      tabStyle,
       role := "tab",
-      cls("lc-tab-current") <-- open,
+      currentStyle.when(open),
       aria.selected <-- open,
       onClick.mapTo(index) --> choose,
       tab.icon,
@@ -110,29 +111,32 @@ object Tabs:
       tab.mark,
     )
 
-  private val styles = Stylesheet.layered(Stylesheet.components)(
-    rule(".lc-tab-strip")(
-      display.flex,
-      flexWrap.wrap,
-      gap.px(4),
-      marginBottom.px(16),
-      borderBottom := s"1px solid ${ Theme.border.value }",
-    ),
-    rule(".lc-tab")(
-      padding := "8px 14px",
-      font    := "inherit",
-      fontSize.px(13),
-      fontWeight   := "500",
-      color        := Theme.textMuted.value,
-      background   := "none",
-      border       := "none",
-      borderBottom := "2px solid transparent",
-      marginBottom.px(-1),
-      cursor.pointer,
-      rule("&:hover")(color := Theme.text.value),
-    ),
-    rule(".lc-tab-current")(
-      color             := Theme.accent.value,
-      borderBottomColor := Theme.accent.value,
-    ),
+  private val stripStyle = style("lc-tab-strip")(
+    display.flex,
+    flexWrap.wrap,
+    gap.px(4),
+    marginBottom.px(16),
+    borderBottom := s"1px solid ${ Theme.border.value }",
   )
+
+  private val tabStyle = style("lc-tab")(
+    padding := "8px 14px",
+    font    := "inherit",
+    fontSize.px(13),
+    fontWeight   := "500",
+    color        := Theme.textMuted.value,
+    background   := "none",
+    border       := "none",
+    borderBottom := "2px solid transparent",
+    marginBottom.px(-1),
+    cursor.pointer,
+    rule("&:hover")(color := Theme.text.value),
+  )
+
+  private val currentStyle = style("lc-tab-current")(
+    color             := Theme.accent.value,
+    borderBottomColor := Theme.accent.value,
+  )
+
+  private val styles =
+    Stylesheet.layered(Theme.layer)(stripStyle, tabStyle, currentStyle)
