@@ -148,6 +148,69 @@ node3 -> node2;
           </div>
          </div>
         </div>
+        <div class="documentableElement" id="changing-f16">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="Dropdown$.html#changing-f16" t="n" class="documentableName ">changing</a>[<span t="k"></span><span data-unresolved-link="" t="t">A</span>](<span t="k"></span><span t="k"></span><span data-unresolved-link="" t="n">options</span>: <span data-unresolved-link="" t="t">Signal</span>[<span data-unresolved-link="" t="t">List</span>[(<span data-unresolved-link="" t="t">A</span>, <span data-unresolved-link="" t="t">String</span>)]], <span t="k"></span><span data-unresolved-link="" t="n">code</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">String</span>, <span t="k"></span><span data-unresolved-link="" t="n">chosen</span>: <span data-unresolved-link="" t="t">Signal</span>[<span data-unresolved-link="" t="t">A</span>], <span t="k"></span><span data-unresolved-link="" t="n">choose</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Unit</span>, <span t="k"></span><span data-unresolved-link="" t="n">offered</span>: <span data-unresolved-link="" t="t">A</span> <span t="k">=&gt;</span> <span data-unresolved-link="" t="t">Modifier</span>[L.<span data-unresolved-link="" t="t">HtmlElement</span>] = ...): L.<span data-unresolved-link="" t="t">HtmlElement</span>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Renders a <code>select</code> as <a href="Dropdown$.html#apply-d38">apply</a> does, offering the options a signal gives as they change. Each option is matched by its code, so that one whose wording changes keeps its element, and stays chosen while <code>chosen</code> gives an option of its code. While <code>chosen</code> gives none of those offered, the browser shows the first as chosen.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Renders a <code>select</code> as <a href="Dropdown$.html#apply-d38">apply</a> does, offering the options a signal gives as they change. Each option is matched by its code, so that one whose wording changes keeps its element, and stays chosen while <code>chosen</code> gives an option of its code. While <code>chosen</code> gives none of those offered, the browser shows the first as chosen.</p>
+             </div>
+             <h2 class="h200">Type parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">A</dt>
+              <dd class="body-medium">
+               <p>An option.</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Value parameters</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">choose</dt>
+              <dd class="body-medium">
+               <p>The callback given each option picked.</p>
+              </dd>
+              <dt class="body-small">chosen</dt>
+              <dd class="body-medium">
+               <p>The option chosen.</p>
+              </dd>
+              <dt class="body-small">code</dt>
+              <dd class="body-medium">
+               <p>The code each option is sent under, unique among them.</p>
+              </dd>
+              <dt class="body-small">offered</dt>
+              <dd class="body-medium">
+               <p>Modifiers of each option's element, as to disable some, given the option as first offered under its code.</p>
+              </dd>
+              <dt class="body-small">options</dt>
+              <dd class="body-medium">
+               <p>The options, each with its wording, in order, as they change.</p>
+              </dd>
+             </dl>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>The drop-down.</p>
+              </dd>
+             </dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
        </div>
       </section>
      </div>

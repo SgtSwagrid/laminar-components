@@ -15,7 +15,7 @@
 </div>
 <div class="cover">
  <div class="doc">
-  <p>A stylesheet written in Scala (<a href="Css$.html">Css</a>), kept beside the view it styles and given to the view's element as a modifier: the first element given it adds it to the page's head, where it stays.</p>
+  <p>A stylesheet written in Scala (<a href="Css$.html">Css</a>), kept beside the view it styles and given to the view's element as a modifier: the first element given it adds it to the page's head, where it stays. A view whose classes many helpers draw may instead add it as the view's object is first used (<a href="Stylesheet.html#added-0">added</a>).</p>
  </div>
  <section id="attributes">
   <h2 class="h500">Value parameters</h2>
@@ -123,6 +123,39 @@ node4 -> node1;
              </div>
              <h2 class="h200">Attributes</h2>
              <dl class="attributes attributes-small"></dl>
+            </div>
+           </div>
+          </div>
+         </div>
+        </div>
+        <div class="documentableElement" id="added-0">
+         <div class="documentableElement-expander">
+          <button class="icon-button ar show-content"></button>
+          <div class="header monospace mono-medium">
+           <div class="signature">
+            <span class="modifiers"></span><span class="kind"><span t="k">def </span></span><a href="Stylesheet.html#added-0" t="n" class="documentableName ">added</a>: <a href="Stylesheet.html" t="t">Stylesheet</a>
+           </div>
+          </div>
+         </div>
+         <div class="docs">
+          <span class="modifiers"></span>
+          <div>
+           <div class="originInfo"></div>
+           <div class="memberDocumentation">
+            <div class="documentableBrief doc">
+             <p>Adds the stylesheet to the page's head now, unless there is no page, as in tests run on Node. A view holding its stylesheet as a value of its object adds it so, as the view is first used, whichever of its elements is first drawn.</p>
+            </div>
+            <div class="cover">
+             <div class="doc">
+              <p>Adds the stylesheet to the page's head now, unless there is no page, as in tests run on Node. A view holding its stylesheet as a value of its object adds it so, as the view is first used, whichever of its elements is first drawn.</p>
+             </div>
+             <h2 class="h200">Attributes</h2>
+             <dl class="attributes attributes-small">
+              <dt class="body-small">Returns</dt>
+              <dd class="body-medium">
+               <p>The stylesheet.</p>
+              </dd>
+             </dl>
             </div>
            </div>
           </div>
