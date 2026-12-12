@@ -1,11 +1,9 @@
-package com.alecdorrington.laminarcomponents
+package com.alecdorrington.laminarcss
 
-import com.alecdorrington.laminarcomponents.Css.{
+import com.alecdorrington.laminarcss.Css.{
   fontFace, keyframes, media, rule, supports,
 }
-import com.alecdorrington.laminarcomponents.CssProps.{
-  fontSource, insetInlineStart,
-}
+import com.alecdorrington.laminarcss.CssProps.{fontSource, insetInlineStart}
 import com.raquo.laminar.api.L.*
 import munit.FunSuite
 
@@ -113,10 +111,37 @@ class CssSuite extends FunSuite:
       "@layer parts {\n.a { color: red; }\n}",
     )
 
-  test("A theme's token reads with its fallback and sets its own property."):
-    val token = Theme.Token("--brand", "teal")
+  test("A custom property reads with its fallback and sets its own property."):
+    val token = CssVariable("--brand", "teal")
     assertEquals(token.value, "var(--brand, teal)")
     assertEquals(
       Css.render(List(rule(":root")(token := "navy"))),
       ":root { --brand: navy; }",
+    )
+
+  test("A style is the rule for its class, nested as a rule would be."):
+    val title = Css.style("title")(fontWeight.bold)
+    val card  = Css.style("card")(
+      color := "red",
+      rule("&:hover")(color := "blue"),
+      title,
+    )
+    assertEquals(title.selector, ".title")
+    assertEquals(
+      Css.render(List(card, title)),
+      List(
+        ".card { color: red; }",
+        ".card:hover { color: blue; }",
+        ".card .title { font-weight: bold; }",
+        ".title { font-weight: bold; }",
+      ).mkString("\n"),
+    )
+
+  test("A style's selector names it in another rule."):
+    val track = Css.style("track")(width.px(32))
+    assertEquals(
+      Css.render(List(
+        rule(s"input:checked + ${ track.selector }")(color := "red"),
+      )),
+      "input:checked + .track { color: red; }",
     )

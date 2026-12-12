@@ -1,4 +1,4 @@
-package com.alecdorrington.laminarcomponents
+package com.alecdorrington.laminarcss
 
 import com.raquo.laminar.api.L.styleProp
 import com.raquo.laminar.keys.StyleProp

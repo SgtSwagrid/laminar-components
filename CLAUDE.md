@@ -14,18 +14,26 @@ Keep it concise and actionable.
 This is Laminar Components, a Scala.js library of components for [Laminar](https://laminar.dev/), styled in Scala. It is
 still a prototype.
 
-It is a single Scala.js module in `com.alecdorrington.laminarcomponents`, depending on Laminar alone.
+It is two Scala.js modules, each depending on Laminar alone:
 
-- Styling is Scala, never CSS files. `Css` builds rules (`rule`, `media`, `supports`, `keyframes`, `fontFace`) from
-  Laminar's own typed style setters, and `CssProps` holds the props Laminar lacks. `Css.render` writes nested rules out
-  whole (`&` for the outer selector, else a descendant; selector lists crossed), so no browser needs CSS nesting. A
-  `Stylesheet` is a `Modifier`: the first element given it adds it to the page's head, once, for good. `added` adds
-  it at once instead, as a value of a view's object, when the object is first used, and does nothing without a
-  `document` (Node), so that tests touching the object still run.
-- Each component keeps its stylesheet beside its view, as a `private val styles`, in the `Stylesheet.components`
-  cascade layer, so that any unlayered rule of the host's outweighs it. Its classes all begin `lc-`, and its scaladoc
-  lists them, as hosts restyle by them. Colours and shapes come from `Theme`'s tokens (`--lc-*`, each with a fallback),
-  read in rules as `Theme.accent.value`.
+- `laminar-css` (`css/`, `com.alecdorrington.laminarcss`) - styling in Scala, a library of its own, kept in this build
+  until it moves to a repository of its own: it must never depend on the components, nor name them. Styling is Scala,
+  never CSS files. `Css` builds rules (`rule`, `media`, `supports`, `keyframes`, `fontFace`) from Laminar's own typed
+  style setters, and `CssProps` holds the props Laminar lacks. `Css.style(name)(...)` is a class and its rule named
+  once: a `Block` in a stylesheet, and a `Modifier` adding its class to an element; another rule names it by
+  `selector`. A style referred to by another's rule must be defined before it, as an object's vals are made in order.
+  `CssVariable` is a custom property with a fallback. `Css.render` writes nested rules out whole (`&` for the outer
+  selector, else a descendant; selector lists crossed), so no browser needs CSS nesting. A `Stylesheet` is a
+  `Modifier`: the first element given it adds it to the page's head, once, for good. `added` adds it at once instead,
+  as a value of a view's object, when the object is first used, and does nothing without a `document` (Node), so that
+  tests touching the object still run.
+- `laminar-components` (the root, `com.alecdorrington.laminarcomponents`) - the components, depending on `laminar-css`.
+  Each keeps its stylesheet beside its view, as a `private val styles`, in the `Theme.layer` cascade layer, so that
+  any unlayered rule of the host's outweighs it. Its classes all begin `lc-`, and its scaladoc lists them, as hosts
+  restyle by them. Colours and shapes come from `Theme`'s tokens (`--lc-*` `CssVariable`s, each with a fallback), read
+  in rules as `Theme.accent.value`. Every component's classes are `Css.style`s, named `<part>Style`, as the plain
+  name is often the part's builder; a class toggled by a flag or signal is `style.when(...)`, and a hook
+  class with no rule of the library's own (`lc-tabs`, `lc-tab-label`, `lc-tooltip-host`) stays a plain `cls`.
 - A component object's private vals must not take a style prop's name (`gap`, `margin`, `top`...): inside the object
   they shadow Laminar's, and its stylesheet then fails to compile.
 - Values are encoded by `Css` itself (`String.valueOf`, a derived prop's `encode`), never by Laminar's `cssValue`,
@@ -49,9 +57,11 @@ private project's `laminar-components/` first. `build.sbt`, `release.sbt`, `proj
 
 ### Build
 
-- The root project `laminar-components` is the library itself, published as `laminar-components`, for Scala.js alone.
-  Its id is the library's name because the private project includes this build by reference
-  (`ProjectRef(file("laminar-components"), "laminar-components")`), alongside projects of its own.
+- The root project `laminar-components` is the components library, published as `laminar-components`, for Scala.js
+  alone, and aggregates `laminar-css` (in `css/`), published as `laminar-css` from the same release. Their ids are the
+  libraries' names because the private project includes this build by reference
+  (`ProjectRef(file("laminar-components"), "laminar-components")`, and likewise `laminar-css`), alongside projects of
+  its own.
 - The library must never depend on anything in the project that includes it.
 - Versions come from git tags (`sbt-ci-release`); publishing a GitHub release publishes to Maven Central.
 
