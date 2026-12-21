@@ -1,8 +1,12 @@
-package com.alecdorrington.laminarcomponents
+package com.alecdorrington.laminarcss
 
+import com.raquo.airstream.core.Source
+import com.raquo.laminar.api.L.cls
+import com.raquo.laminar.modifiers.Modifier
 import com.raquo.laminar.modifiers.SimpleKeySetter.{
   DerivedStyleSetter, StyleSetter,
 }
+import com.raquo.laminar.nodes.ReactiveElement
 
 /**
   * Stylesheets written in Scala, with Laminar's own typed style props: rules
@@ -16,7 +20,7 @@ import com.raquo.laminar.modifiers.SimpleKeySetter.{
   *
   * {{{
   * import com.raquo.laminar.api.L.*
-  * import com.alecdorrington.laminarcomponents.Css.{media, rule}
+  * import com.alecdorrington.laminarcss.Css.{media, rule}
   *
   * val styles = Stylesheet(
   *   rule(".card")(
@@ -27,6 +31,17 @@ import com.raquo.laminar.modifiers.SimpleKeySetter.{
   *     media("(max-width: 600px)")(padding.px(8)),
   *   ),
   * )
+  * }}}
+  *
+  * A class's rule may instead be made a [[Style]], named once and given both to
+  * the stylesheet, as its rule, and to the elements it styles, as their class:
+  *
+  * {{{
+  * val card  = Css.style("card")(padding.px(12), rule("&:hover")(color := "blue"))
+  * val title = Css.style("card-title")(fontWeight.bold)
+  * val styles = Stylesheet(card, title)
+  *
+  * div(styles, card, h2(title, "Books"))
   * }}}
   *
   * Import the builders by name, as Laminar has a `media` of its own.
@@ -84,6 +99,76 @@ object Css:
     *   Its descriptors, as `fontFamily := "Caveat"` and `CssProps.fontSource`.
     */
   final case class FontFace(descriptors: Seq[Declaration]) extends Block
+
+  /**
+    * A class and its rule, named once: given to a stylesheet, it is the rule
+    * for its class, as `rule(".name")(...)` is; given to an element, it adds
+    * its class to the element's others. Elsewhere, a selector names it by
+    * [[selector]], as in `rule(s"input:checked + ${ track.selector }")`.
+    *
+    * @param name
+    *   The class's name, without its dot.
+    *
+    * @param parts
+    *   The declarations and nested rules, in order.
+    */
+  final class Style private[laminarcss] (val name: String, val parts: Seq[Part])
+    extends Block, Modifier[ReactiveElement.Base]:
+
+    /** The selector of the class, as `.name`. */
+    val selector: String = s".$name"
+
+    /** The rule for the class. */
+    lazy val rule: Rule = Rule(selector, parts)
+
+    /**
+      * Adds the class to an element.
+      *
+      * @param element
+      *   The element styled.
+      */
+    override def apply(element: ReactiveElement.Base): Unit = (cls := name)(
+      element,
+    )
+
+    /**
+      * Adds the class to an element or leaves it off.
+      *
+      * @param on
+      *   Whether the element has the class.
+      *
+      * @return
+      *   The modifier doing so.
+      */
+    def when(on: Boolean): Modifier[ReactiveElement.Base] = cls(name) := on
+
+    /**
+      * Keeps the class on an element for as long as a signal says.
+      *
+      * @param on
+      *   Whether the element has the class, at each moment.
+      *
+      * @return
+      *   The modifier doing so.
+      */
+    def when(on: Source[Boolean]): Modifier[ReactiveElement.Base] =
+      cls(name) <-- on
+
+    override def toString: String = s"Style($name)"
+
+  /**
+    * Makes a class and its rule, named once.
+    *
+    * @param name
+    *   The class's name, without its dot.
+    *
+    * @param parts
+    *   The declarations and nested rules, in order.
+    *
+    * @return
+    *   The class.
+    */
+  def style(name: String)(parts: Part*): Style = new Style(name, parts)
 
   /**
     * Makes a rule.
@@ -180,6 +265,7 @@ object Css:
       around: List[String],
     )
     : List[String] = block match
+    case style: Style          => written(style.rule, selectors, around)
     case Rule(selector, parts) =>
       contents(parts, nest(selectors, selector), around)
     case Conditional(prelude, parts) =>
@@ -246,7 +332,7 @@ object Css:
     * Combines the selectors a rule is nested in with its own: each of its own
     * within each outer one, by `&`, else as a descendant.
     */
-  private[laminarcomponents] def nest
+  private[laminarcss] def nest
     (outer: List[String], selector: String)
     : List[String] =
     val own = listed(selector)
@@ -270,11 +356,10 @@ object Css:
     * Splits a selector list at its commas, but for those within brackets,
     * parentheses or quotes.
     */
-  private[laminarcomponents] def listed(selectors: String): List[String] =
-    parted(
-      selectors,
-      (char, depth) => char == ',' && depth == 0,
-    ).map(_.trim).filter(_.nonEmpty)
+  private[laminarcss] def listed(selectors: String): List[String] = parted(
+    selectors,
+    (char, depth) => char == ',' && depth == 0,
+  ).map(_.trim).filter(_.nonEmpty)
 
   /**
     * Splits text at each character `at` accepts, given how deep within brackets

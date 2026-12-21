@@ -1,10 +1,11 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcomponents.Css.rule
-import com.alecdorrington.laminarcomponents.CssProps.{
+import com.alecdorrington.laminarcss.Css.{rule, style}
+import com.alecdorrington.laminarcss.CssProps.{
   appearance, aspectRatio, gridTemplateColumns, insetInlineStart, touchAction,
   userSelect,
 }
+import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.Codec
 import org.scalajs.dom
@@ -70,7 +71,7 @@ object ColourPicker:
     val commits = new EventBus[String]
     div(
       styles,
-      cls := "lc-colour-picker",
+      pickerStyle,
       commits.events.withCurrentValueOf(colour) -->
         { (code, chosen) => if code != chosen then choose(code) },
       inContext: picker =>
@@ -104,8 +105,8 @@ object ColourPicker:
       labels: Labels,
     )
     : HtmlElement = button(
-    typ        := "button",
-    cls        := "lc-colour-swatch",
+    typ := "button",
+    swatchStyle,
     aria.label := labels.colour,
     hasPopup   := "dialog",
     aria.expanded <-- open,
@@ -134,7 +135,7 @@ object ColourPicker:
       choose.onNext(colour.code)
     val settle = () => choose.onNext(draft.now().code)
     div(
-      cls        := "lc-colour-popover",
+      popoverStyle,
       role       := "dialog",
       aria.label := labels.colour,
       onMountCallback(context => place(context.thisNode.ref, exemplar)),
@@ -157,13 +158,13 @@ object ColourPicker:
       swatches: Seq[String],
     )
     : HtmlElement = div(
-    cls := "lc-colour-presets",
+    presetsStyle,
     swatches
       .flatMap(preset => Hsv.parse(preset).map(colour => (preset, colour)))
       .map((preset, colour) =>
         button(
           typ := "button",
-          cls := "lc-colour-preset",
+          presetStyle,
           Tooltip(preset),
           aria.label := preset,
           aria.pressed <-- draft.signal.map(c => (c.code == preset).toString),
@@ -182,7 +183,7 @@ object ColourPicker:
       labels: Labels,
     )
     : HtmlElement = div(
-    cls        := "lc-colour-field",
+    fieldStyle,
     dir        := "ltr",
     tabIndex   := 0,
     role       := "slider",
@@ -206,7 +207,7 @@ object ColourPicker:
     onKeyDown.filter(event => arrows.contains(event.key)).preventDefault -->
       (event => pick(nudged(draft.now(), event))),
     div(
-      cls := "lc-colour-field-thumb",
+      fieldThumbStyle,
       insetInlineStart <-- draft.signal.map(c => percent(c.saturation)),
       top <-- draft.signal.map(c => percent(1 - c.value)),
     ),
@@ -247,8 +248,8 @@ object ColourPicker:
       labels: Labels,
     )
     : HtmlElement = input(
-    typ        := "range",
-    cls        := "lc-colour-hue",
+    typ := "range",
+    hueStyle,
     dir        := "ltr",
     minAttr    := "0",
     maxAttr    := "360",
@@ -271,8 +272,8 @@ object ColourPicker:
       labels: Labels,
     )
     : HtmlElement = input(
-    typ        := "text",
-    cls        := "lc-colour-code",
+    typ := "text",
+    codeStyle,
     dir        := "ltr",
     maxLength  := 7,
     spellCheck := false,
@@ -342,136 +343,154 @@ object ColourPicker:
   private val thumbShadow =
     "0 0 0 1px rgba(16, 24, 40, 0.3), 0 1px 3px rgba(16, 24, 40, 0.3)"
 
-  private val styles = Stylesheet.layered(Stylesheet.components)(
-    rule(".lc-colour-picker")(display.inlineFlex, flex := "0 0 auto"),
-    rule(".lc-colour-swatch")(
-      width.px(26),
-      height.px(26),
-      padding.px(0),
-      border       := "none",
-      borderRadius := "50%",
-      boxShadow    := ring,
-      cursor.pointer,
-      transition := "box-shadow 0.15s ease",
-      rule("&:hover, &[aria-expanded='true']")(
-        boxShadow := s"$ring, 0 0 0 3px ${ Theme.accentSoft.value }",
-      ),
-      rule("&:focus-visible")(
-        outline   := "none",
-        boxShadow := s"$ring, ${ Theme.focusRing.value }",
-      ),
+  private val pickerStyle =
+    style("lc-colour-picker")(display.inlineFlex, flex := "0 0 auto")
+
+  private val swatchStyle = style("lc-colour-swatch")(
+    width.px(26),
+    height.px(26),
+    padding.px(0),
+    border       := "none",
+    borderRadius := "50%",
+    boxShadow    := ring,
+    cursor.pointer,
+    transition := "box-shadow 0.15s ease",
+    rule("&:hover, &[aria-expanded='true']")(
+      boxShadow := s"$ring, 0 0 0 3px ${ Theme.accentSoft.value }",
     ),
-    rule(".lc-colour-popover")(
-      position.fixed,
-      zIndex := 30,
-      display.flex,
-      flexDirection.column,
-      gap.px(12),
-      width.px(232),
-      maxWidth := "calc(100vw - 16px)",
-      padding.px(12),
-      background   := Theme.surface.value,
-      border       := s"1px solid ${ Theme.border.value }",
-      borderRadius := Theme.radius.value,
-      boxShadow    := "0 12px 32px rgba(16, 24, 40, 0.16)",
+    rule("&:focus-visible")(
+      outline   := "none",
+      boxShadow := s"$ring, ${ Theme.focusRing.value }",
     ),
-    rule(".lc-colour-presets")(
-      display.grid,
-      gridTemplateColumns := "repeat(8, 1fr)",
-      gap.px(6),
+  )
+
+  private val popoverStyle = style("lc-colour-popover")(
+    position.fixed,
+    zIndex := 30,
+    display.flex,
+    flexDirection.column,
+    gap.px(12),
+    width.px(232),
+    maxWidth := "calc(100vw - 16px)",
+    padding.px(12),
+    background   := Theme.surface.value,
+    border       := s"1px solid ${ Theme.border.value }",
+    borderRadius := Theme.radius.value,
+    boxShadow    := "0 12px 32px rgba(16, 24, 40, 0.16)",
+  )
+
+  private val presetsStyle = style("lc-colour-presets")(
+    display.grid,
+    gridTemplateColumns := "repeat(8, 1fr)",
+    gap.px(6),
+  )
+
+  // Its text colour is its own, so that its ring when chosen matches it.
+  private val presetStyle = style("lc-colour-preset")(
+    aspectRatio := "1",
+    padding.px(0),
+    border       := "none",
+    borderRadius := "50%",
+    boxShadow    := ring,
+    cursor.pointer,
+    transition := "transform 0.1s ease, box-shadow 0.1s ease",
+    rule("&:hover")(transform := "scale(1.15)"),
+    rule("&[aria-pressed='true']")(
+      boxShadow := s"0 0 0 2px ${ Theme.surface.value }, 0 0 0 4px currentColor",
     ),
-    // Its text colour is its own, so that its ring when chosen matches it.
-    rule(".lc-colour-preset")(
-      aspectRatio := "1",
-      padding.px(0),
-      border       := "none",
-      borderRadius := "50%",
-      boxShadow    := ring,
-      cursor.pointer,
-      transition := "transform 0.1s ease, box-shadow 0.1s ease",
-      rule("&:hover")(transform                := "scale(1.15)"),
-      rule("&[aria-pressed='true']")(boxShadow := s"0 0 0 2px ${ Theme
-          .surface
-          .value }, 0 0 0 4px currentColor"),
-      rule("&:focus-visible")(
-        outline   := "none",
-        boxShadow := s"0 0 0 2px ${ Theme.surface.value }, 0 0 0 4px ${ Theme
-            .accent
-            .value }",
-      ),
+    rule("&:focus-visible")(
+      outline   := "none",
+      boxShadow :=
+        s"0 0 0 2px ${ Theme.surface.value }, 0 0 0 4px ${ Theme.accent.value }",
     ),
-    // White across to the hue, then black down over both; the hue is the
-    // background colour, set from the script.
-    rule(".lc-colour-field")(
-      position.relative,
-      height.px(140),
-      borderRadius    := Theme.radiusSmall.value,
-      backgroundImage :=
-        "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
-      cursor      := "crosshair",
-      touchAction := "none",
-      userSelect  := "none",
-      rule("&:focus-visible")(
-        outline   := "none",
-        boxShadow := Theme.focusRing.value,
-      ),
+  )
+
+  // White across to the hue, then black down over both; the hue is the
+  // background colour, set from the script.
+  private val fieldStyle = style("lc-colour-field")(
+    position.relative,
+    height.px(140),
+    borderRadius    := Theme.radiusSmall.value,
+    backgroundImage :=
+      "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
+    cursor      := "crosshair",
+    touchAction := "none",
+    userSelect  := "none",
+    rule("&:focus-visible")(
+      outline   := "none",
+      boxShadow := Theme.focusRing.value,
     ),
-    rule(".lc-colour-field-thumb")(
-      position.absolute,
-      width.px(14),
-      height.px(14),
+  )
+
+  private val fieldThumbStyle = style("lc-colour-field-thumb")(
+    position.absolute,
+    width.px(14),
+    height.px(14),
+    border       := "2px solid #fff",
+    borderRadius := "50%",
+    boxShadow    := thumbShadow,
+    transform    := "translate(-50%, -50%)",
+    pointerEvents.none,
+  )
+
+  private val hueStyle = style("lc-colour-hue")(
+    width := "100%",
+    height.px(12),
+    margin.px(0),
+    borderRadius.px(6),
+    background :=
+      "linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%)",
+    appearance := "none",
+    cursor.pointer,
+    rule("&::-webkit-slider-thumb")(
+      width.px(16),
+      height.px(16),
       border       := "2px solid #fff",
       borderRadius := "50%",
+      background   := "transparent",
       boxShadow    := thumbShadow,
-      transform    := "translate(-50%, -50%)",
-      pointerEvents.none,
+      appearance   := "none",
     ),
-    rule(".lc-colour-hue")(
-      width := "100%",
+    rule("&::-moz-range-thumb")(
+      width.px(12),
       height.px(12),
-      margin.px(0),
-      borderRadius.px(6),
-      background :=
-        "linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%)",
-      appearance := "none",
-      cursor.pointer,
-      rule("&::-webkit-slider-thumb")(
-        width.px(16),
-        height.px(16),
-        border       := "2px solid #fff",
-        borderRadius := "50%",
-        background   := "transparent",
-        boxShadow    := thumbShadow,
-        appearance   := "none",
-      ),
-      rule("&::-moz-range-thumb")(
-        width.px(12),
-        height.px(12),
-        border       := "2px solid #fff",
-        borderRadius := "50%",
-        background   := "transparent",
-        boxShadow    := thumbShadow,
-      ),
-      rule("&:focus-visible")(
-        outline   := "none",
-        boxShadow := Theme.focusRing.value,
-      ),
+      border       := "2px solid #fff",
+      borderRadius := "50%",
+      background   := "transparent",
+      boxShadow    := thumbShadow,
     ),
-    rule(".lc-colour-code")(
-      width      := "100%",
-      padding    := "6px 10px",
-      fontFamily := "ui-monospace, 'Cascadia Mono', Consolas, monospace",
-      fontSize.px(13),
-      color        := Theme.text.value,
-      background   := Theme.field.value,
-      border       := s"1px solid ${ Theme.border.value }",
-      borderRadius := Theme.radiusSmall.value,
-      outline      := "none",
-      transition   := "border-color 0.15s ease, box-shadow 0.15s ease",
-      rule("&:focus")(
-        borderColor := Theme.accent.value,
-        boxShadow   := Theme.focusRing.value,
-        background  := Theme.surface.value,
-      ),
+    rule("&:focus-visible")(
+      outline   := "none",
+      boxShadow := Theme.focusRing.value,
     ),
+  )
+
+  private val codeStyle = style("lc-colour-code")(
+    width      := "100%",
+    padding    := "6px 10px",
+    fontFamily := "ui-monospace, 'Cascadia Mono', Consolas, monospace",
+    fontSize.px(13),
+    color        := Theme.text.value,
+    background   := Theme.field.value,
+    border       := s"1px solid ${ Theme.border.value }",
+    borderRadius := Theme.radiusSmall.value,
+    outline      := "none",
+    transition   := "border-color 0.15s ease, box-shadow 0.15s ease",
+    rule("&:focus")(
+      borderColor := Theme.accent.value,
+      boxShadow   := Theme.focusRing.value,
+      background  := Theme.surface.value,
+    ),
+  )
+
+  private val styles = Stylesheet.layered(Theme.layer)(
+    pickerStyle,
+    swatchStyle,
+    popoverStyle,
+    presetsStyle,
+    presetStyle,
+    fieldStyle,
+    fieldThumbStyle,
+    hueStyle,
+    codeStyle,
   )
