@@ -1,7 +1,8 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcomponents.Css.{media, rule}
-import com.alecdorrington.laminarcomponents.CssProps.inset
+import com.alecdorrington.laminarcss.Css.{media, rule, style}
+import com.alecdorrington.laminarcss.CssProps.inset
+import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.Codec
 import org.scalajs.dom
@@ -137,7 +138,7 @@ object ConfirmDialog:
     */
   def host(active: Signal[Boolean], cancel: String): HtmlElement = div(
     styles,
-    cls := "lc-confirm-host",
+    hostStyle,
     child.maybe <--
       // Distinct: a repeated `true` would rebuild an open dialog, refocusing
       // Cancel.
@@ -171,7 +172,7 @@ object ConfirmDialog:
         case _        => ()
 
   private def trapFocus(event: dom.KeyboardEvent): Unit =
-    Option(dom.document.querySelector(".lc-confirm-dialog")).foreach: shown =>
+    Option(dom.document.querySelector(dialogStyle.selector)).foreach: shown =>
       val buttons = shown.querySelectorAll("button")
       val first   = buttons(0).asInstanceOf[dom.HTMLElement]
       val last    = buttons(buttons.length - 1).asInstanceOf[dom.HTMLElement]
@@ -191,14 +192,14 @@ object ConfirmDialog:
     // begun inside the dialog does not.
     val presses = new EventBus[Boolean]
     div(
-      cls := "lc-confirm-backdrop",
+      backdropStyle,
       onMouseDown.map(beside) --> presses,
       onClick
         .filter(beside)
         .compose(_.sample(presses.events.startWith(false)).filter(identity)) -->
         (_ => answer(None)),
       div(
-        cls                                      := "lc-confirm-dialog",
+        dialogStyle,
         role                                     := "alertdialog",
         tabIndex                                 := -1,
         htmlAttr("aria-modal", Codec.stringAsIs) := "true",
@@ -206,19 +207,20 @@ object ConfirmDialog:
         aria.describedBy                         := consequenceId,
         p(
           idAttr := subjectId,
-          cls    := "lc-confirm-subject",
+          subjectStyle,
           request.subject,
         ),
         p(
           idAttr := consequenceId,
-          cls    := "lc-confirm-consequence",
+          consequenceStyle,
           request.consequence,
         ),
         div(
-          cls := "lc-confirm-actions",
+          actionsStyle,
           button(
             cancel,
-            cls := "lc-confirm-button lc-confirm-cancel",
+            buttonStyle,
+            cancelStyle,
             onMountFocus,
             onClick --> (_ => answer(None)),
           ),
@@ -227,9 +229,8 @@ object ConfirmDialog:
             .map(choice =>
               button(
                 choice.caption,
-                cls :=
-                  (if choice.danger then "lc-confirm-button lc-confirm-danger"
-                   else "lc-confirm-button lc-confirm-answer"),
+                buttonStyle,
+                if choice.danger then dangerStyle else answerStyle,
                 onClick --> (_ => answer(Some(choice))),
               ),
             ),
@@ -249,78 +250,98 @@ object ConfirmDialog:
 
   private val consequenceId = "lc-confirm-consequence"
 
-  private val styles = Stylesheet.layered(Stylesheet.components)(
-    // Mounted among the page's columns, but adds no gap after them.
-    rule(".lc-confirm-host")(display.contents),
-    rule(".lc-confirm-backdrop")(
-      position.fixed,
-      inset  := "0",
-      zIndex := 100,
-      display.flex,
-      alignItems.center,
-      justifyContent.center,
-      background := "rgba(16, 24, 40, 0.35)",
+  // Mounted among the page's columns, but adds no gap after them.
+  private val hostStyle = style("lc-confirm-host")(display.contents)
+
+  private val backdropStyle = style("lc-confirm-backdrop")(
+    position.fixed,
+    inset  := "0",
+    zIndex := 100,
+    display.flex,
+    alignItems.center,
+    justifyContent.center,
+    background := "rgba(16, 24, 40, 0.35)",
+  )
+
+  private val dialogStyle = style("lc-confirm-dialog")(
+    width        := "min(480px, calc(100vw - 48px))",
+    padding      := "20px 22px 18px",
+    background   := Theme.surface.value,
+    border       := s"1px solid ${ Theme.border.value }",
+    borderRadius := Theme.radius.value,
+    boxShadow    := Theme.shadow.value,
+    media("(max-width: 960px)")(width := "calc(100vw - 32px)"),
+  )
+
+  private val subjectStyle = style("lc-confirm-subject")(
+    margin := "0 0 6px",
+    fontSize.px(15),
+    fontWeight := "600",
+    color      := Theme.text.value,
+  )
+
+  private val consequenceStyle = style("lc-confirm-consequence")(
+    margin := "0 0 18px",
+    fontSize.px(13),
+    lineHeight := "1.5",
+    color      := Theme.textMuted.value,
+  )
+
+  private val actionsStyle = style("lc-confirm-actions")(
+    display.flex,
+    flexWrap.wrap,
+    justifyContent.flexEnd,
+    gap.px(8),
+  )
+
+  // A transparent border keeps every kind of button the same height.
+  private val buttonStyle = style("lc-confirm-button")(
+    maxWidth := "100%",
+    padding  := "9px 20px",
+    fontSize.px(14),
+    fontWeight   := "600",
+    fontFamily   := "inherit",
+    borderRadius := Theme.radiusSmall.value,
+    border       := "1px solid transparent",
+    cursor.pointer,
+    transition :=
+      "background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease",
+    rule("&:active")(transform := "translateY(1px)"),
+  )
+
+  private val cancelStyle = style("lc-confirm-cancel")(
+    color      := Theme.text.value,
+    background := Theme.surface.value,
+    border     := s"1px solid ${ Theme.borderStrong.value }",
+    rule("&:hover")(
+      background  := Theme.surfaceHover.value,
+      borderColor := Theme.textFaint.value,
     ),
-    rule(".lc-confirm-dialog")(
-      width        := "min(480px, calc(100vw - 48px))",
-      padding      := "20px 22px 18px",
-      background   := Theme.surface.value,
-      border       := s"1px solid ${ Theme.border.value }",
-      borderRadius := Theme.radius.value,
-      boxShadow    := Theme.shadow.value,
-      media("(max-width: 960px)")(width := "calc(100vw - 32px)"),
-    ),
-    rule(".lc-confirm-subject")(
-      margin := "0 0 6px",
-      fontSize.px(15),
-      fontWeight := "600",
-      color      := Theme.text.value,
-    ),
-    rule(".lc-confirm-consequence")(
-      margin := "0 0 18px",
-      fontSize.px(13),
-      lineHeight := "1.5",
-      color      := Theme.textMuted.value,
-    ),
-    rule(".lc-confirm-actions")(
-      display.flex,
-      flexWrap.wrap,
-      justifyContent.flexEnd,
-      gap.px(8),
-    ),
-    // A transparent border keeps every kind of button the same height.
-    rule(".lc-confirm-button")(
-      maxWidth := "100%",
-      padding  := "9px 20px",
-      fontSize.px(14),
-      fontWeight   := "600",
-      fontFamily   := "inherit",
-      borderRadius := Theme.radiusSmall.value,
-      border       := "1px solid transparent",
-      cursor.pointer,
-      transition :=
-        "background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.05s ease",
-      rule("&:active")(transform := "translateY(1px)"),
-    ),
-    rule(".lc-confirm-cancel")(
-      color      := Theme.text.value,
-      background := Theme.surface.value,
-      border     := s"1px solid ${ Theme.borderStrong.value }",
-      rule("&:hover")(
-        background  := Theme.surfaceHover.value,
-        borderColor := Theme.textFaint.value,
-      ),
-    ),
-    rule(".lc-confirm-answer")(
-      color      := "#ffffff",
-      background := Theme.accent.value,
-      boxShadow  := Theme.shadowSmall.value,
-      rule("&:hover")(background := Theme.accentHover.value),
-    ),
-    rule(".lc-confirm-danger")(
-      color      := "#ffffff",
-      background := Theme.danger.value,
-      boxShadow  := Theme.shadowSmall.value,
-      rule("&:hover")(background := Theme.dangerHover.value),
-    ),
+  )
+
+  private val answerStyle = style("lc-confirm-answer")(
+    color      := "#ffffff",
+    background := Theme.accent.value,
+    boxShadow  := Theme.shadowSmall.value,
+    rule("&:hover")(background := Theme.accentHover.value),
+  )
+
+  private val dangerStyle = style("lc-confirm-danger")(
+    color      := "#ffffff",
+    background := Theme.danger.value,
+    boxShadow  := Theme.shadowSmall.value,
+    rule("&:hover")(background := Theme.dangerHover.value),
+  )
+
+  private val styles = Stylesheet.layered(Theme.layer)(
+    hostStyle,
+    backdropStyle,
+    dialogStyle,
+    subjectStyle,
+    consequenceStyle,
+    actionsStyle,
+    buttonStyle,
+    cancelStyle,
+    answerStyle,
+    dangerStyle,
   )

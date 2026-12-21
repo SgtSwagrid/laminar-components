@@ -1,4 +1,4 @@
-package com.alecdorrington.laminarcomponents
+package com.alecdorrington.laminarcss
 
 import com.raquo.laminar.modifiers.Modifier
 import com.raquo.laminar.nodes.ReactiveElement
@@ -100,6 +100,3 @@ object Stylesheet:
     val style = dom.document.createElement("style")
     style.textContent = layers.mkString("@layer ", ", ", ";")
     dom.document.head.prepend(style)
-
-  /** The layer this library's own components are styled in. */
-  val components: String = "laminar-components"

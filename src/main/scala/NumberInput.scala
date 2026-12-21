@@ -1,11 +1,12 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcomponents.Css.{media, rule}
-import com.alecdorrington.laminarcomponents.CssProps.{
+import com.alecdorrington.laminarcss.Css.{media, rule, style}
+import com.alecdorrington.laminarcss.CssProps.{
   appearance, borderBlockStart, borderInlineStart, fontVariantNumeric,
   placeItems, strokeWidth, touchAction, userSelect, webkitTouchCallout,
   webkitUserSelect,
 }
+import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
 import com.raquo.laminar.codecs.Codec
 import org.scalajs.dom
@@ -38,10 +39,10 @@ object NumberInput:
     val typed = input(typ := "number", field)
     span(
       styles,
-      cls := "lc-number-input",
+      inputStyle,
       typed,
       span(
-        cls         := "lc-number-steps",
+        stepsStyle,
         aria.hidden := true,
         arrow(typed, 1, up),
         arrow(typed, -1, down),
@@ -157,8 +158,8 @@ object NumberInput:
     */
   private def arrow(typed: Input, steps: Int, icon: SvgElement): HtmlElement =
     button(
-      typ      := "button",
-      cls      := "lc-number-step",
+      typ := "button",
+      stepStyle,
       tabIndex := -1,
       icon,
       // Keeps the focus where it was, as pressing a button would take it, and a
@@ -213,7 +214,7 @@ object NumberInput:
   private def down: SvgElement = chevron("m6.5 9.5 5.5 5.5 5.5-5.5")
 
   private def chevron(path: String): SvgElement = svg.svg(
-    svg.cls            := "lc-number-arrow",
+    arrowStyle,
     svg.viewBox        := "0 0 24 24",
     svg.fill           := "none",
     svg.stroke         := "currentColor",
@@ -228,94 +229,100 @@ object NumberInput:
   /** The width of the arrows' column. */
   private val stepsWidth = styleProp[String]("--lc-number-steps")
 
-  private val styles = Stylesheet.layered(Stylesheet.components)(
-    // The number, centred in its room, then a column of two arrows forming the
-    // box's end, edge to edge.
-    rule(".lc-number-input")(
-      stepsWidth := "20px",
-      display.inlineFlex,
-      alignItems.stretch,
-      width := "calc(64px + var(--lc-number-steps))",
+  private val stepsStyle = style("lc-number-steps")(
+    display.flex,
+    flex := "0 0 auto",
+    flexDirection.column,
+    width             := "var(--lc-number-steps)",
+    borderInlineStart := s"1px solid ${ Theme.border.value }",
+  )
+
+  private val stepStyle = style("lc-number-step")(
+    display.grid,
+    flex       := "1 1 0",
+    placeItems := "center",
+    minHeight.px(0),
+    padding.px(0),
+    color      := Theme.textMuted.value,
+    background := "transparent",
+    border     := "0",
+    cursor.pointer,
+    touchAction        := "manipulation",
+    userSelect         := "none",
+    webkitUserSelect   := "none",
+    webkitTouchCallout := "none",
+    transition         := "background-color 0.1s ease, color 0.1s ease",
+    rule("& + &")(borderBlockStart := s"1px solid ${ Theme.border.value }"),
+    rule("&:hover")(
+      color      := Theme.accent.value,
+      background := Theme.accentSoft.value,
+    ),
+    rule("&:active")(
+      color      := "#ffffff",
+      background := Theme.accent.value,
+    ),
+  )
+
+  private val arrowStyle = style("lc-number-arrow")(
+    width.px(11),
+    height.px(11),
+    strokeWidth := "3",
+  )
+
+  // The number, centred in its room, then a column of two arrows forming the
+  // box's end, edge to edge.
+  private val inputStyle = style("lc-number-input")(
+    stepsWidth := "20px",
+    display.inlineFlex,
+    alignItems.stretch,
+    width := "calc(64px + var(--lc-number-steps))",
+    minWidth.px(0),
+    fontSize.px(13),
+    color        := Theme.text.value,
+    background   := Theme.field.value,
+    border       := s"1px solid ${ Theme.border.value }",
+    borderRadius := Theme.radiusSmall.value,
+    overflow     := "hidden",
+    transition   := "border-color 0.15s ease, box-shadow 0.15s ease",
+    rule("&:focus-within")(
+      borderColor := Theme.accent.value,
+      boxShadow   := Theme.focusRing.value,
+      background  := Theme.surface.value,
+    ),
+    rule("&:has(> input:disabled)")(
+      opacity := 0.55,
+      cursor  := "not-allowed",
+      rule(stepStyle.selector)(pointerEvents.none),
+    ),
+    rule("& > input")(
+      flex := "1 1 auto",
+      width.px(0),
       minWidth.px(0),
-      fontSize.px(13),
-      color        := Theme.text.value,
-      background   := Theme.field.value,
-      border       := s"1px solid ${ Theme.border.value }",
-      borderRadius := Theme.radiusSmall.value,
-      overflow     := "hidden",
-      transition   := "border-color 0.15s ease, box-shadow 0.15s ease",
-      rule("&:focus-within")(
-        borderColor := Theme.accent.value,
-        boxShadow   := Theme.focusRing.value,
-        background  := Theme.surface.value,
-      ),
-      rule("&:has(> input:disabled)")(
-        opacity := 0.55,
-        cursor  := "not-allowed",
-        rule(".lc-number-step")(pointerEvents.none),
-      ),
-      rule("& > input")(
-        flex := "1 1 auto",
-        width.px(0),
-        minWidth.px(0),
-        padding            := "4px 8px",
-        font               := "inherit",
-        fontVariantNumeric := "tabular-nums",
-        textAlign          := "center",
-        color              := "inherit",
-        background         := "transparent",
-        border             := "0",
-        outline            := "none",
-        appearance         := "textfield",
-      ),
-      rule("& > input::-webkit-inner-spin-button")(
-        margin.px(0),
-        appearance := "none",
-      ),
-      rule("& > input::-webkit-outer-spin-button")(
-        margin.px(0),
-        appearance := "none",
-      ),
-      // A finger needs wider arrows than a pointer.
-      media("(pointer: coarse)")(stepsWidth := "28px"),
+      padding            := "4px 8px",
+      font               := "inherit",
+      fontVariantNumeric := "tabular-nums",
+      textAlign          := "center",
+      color              := "inherit",
+      background         := "transparent",
+      border             := "0",
+      outline            := "none",
+      appearance         := "textfield",
     ),
-    rule(".lc-number-steps")(
-      display.flex,
-      flex := "0 0 auto",
-      flexDirection.column,
-      width             := "var(--lc-number-steps)",
-      borderInlineStart := s"1px solid ${ Theme.border.value }",
+    rule("& > input::-webkit-inner-spin-button")(
+      margin.px(0),
+      appearance := "none",
     ),
-    rule(".lc-number-step")(
-      display.grid,
-      flex       := "1 1 0",
-      placeItems := "center",
-      minHeight.px(0),
-      padding.px(0),
-      color      := Theme.textMuted.value,
-      background := "transparent",
-      border     := "0",
-      cursor.pointer,
-      touchAction        := "manipulation",
-      userSelect         := "none",
-      webkitUserSelect   := "none",
-      webkitTouchCallout := "none",
-      transition         := "background-color 0.1s ease, color 0.1s ease",
-      rule("& + .lc-number-step")(borderBlockStart := s"1px solid ${ Theme
-          .border
-          .value }"),
-      rule("&:hover")(
-        color      := Theme.accent.value,
-        background := Theme.accentSoft.value,
-      ),
-      rule("&:active")(
-        color      := "#ffffff",
-        background := Theme.accent.value,
-      ),
+    rule("& > input::-webkit-outer-spin-button")(
+      margin.px(0),
+      appearance := "none",
     ),
-    rule(".lc-number-arrow")(
-      width.px(11),
-      height.px(11),
-      strokeWidth := "3",
-    ),
+    // A finger needs wider arrows than a pointer.
+    media("(pointer: coarse)")(stepsWidth := "28px"),
+  )
+
+  private val styles = Stylesheet.layered(Theme.layer)(
+    inputStyle,
+    stepsStyle,
+    stepStyle,
+    arrowStyle,
   )

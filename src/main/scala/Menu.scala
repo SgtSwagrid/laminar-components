@@ -1,9 +1,10 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcomponents.Css.rule
-import com.alecdorrington.laminarcomponents.CssProps.{
+import com.alecdorrington.laminarcss.Css.{rule, style}
+import com.alecdorrington.laminarcss.CssProps.{
   insetInlineEnd, overscrollBehavior,
 }
+import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
 
 /**
@@ -40,9 +41,9 @@ object Menu:
     )
     div(
       styles,
-      cls := "lc-menu",
+      menuStyle,
       button(
-        cls := "lc-menu-toggle",
+        toggleStyle,
         toggle,
         onClick.stopPropagation.mapToUnit --> flips,
       ),
@@ -51,7 +52,7 @@ object Menu:
           .flag(flips.events, closings)
           .map(shown =>
             Option.when(shown)(div(
-              cls := "lc-menu-list",
+              listStyle,
               onClick --> (_.stopPropagation()),
               items(() => choices.emit(())),
             )),
@@ -77,7 +78,7 @@ object Menu:
     (close: () => Unit, act: () => Unit)
     (contents: Modifier[HtmlElement]*)
     : HtmlElement = button(
-    cls := "lc-menu-item",
+    itemStyle,
     contents,
     onClick --> { _ =>
       close()
@@ -85,41 +86,50 @@ object Menu:
     },
   )
 
-  private val styles = Stylesheet.layered(Stylesheet.components)(
-    rule(".lc-menu")(position.relative),
-    rule(".lc-menu-toggle")(font := "inherit", cursor.pointer),
-    rule(".lc-menu-list")(
-      position.absolute,
-      top            := "calc(100% + 4px)",
-      insetInlineEnd := "0",
-      zIndex         := 20,
-      minWidth.px(160),
-      maxHeight          := "min(420px, max(160px, calc(100vh - 80px)))",
-      overflow           := "hidden auto",
-      overscrollBehavior := "contain",
-      padding.px(6),
-      background   := Theme.surface.value,
-      border       := s"1px solid ${ Theme.border.value }",
-      borderRadius := Theme.radiusSmall.value,
-      boxShadow    := Theme.shadow.value,
+  private val menuStyle = style("lc-menu")(position.relative)
+
+  private val toggleStyle =
+    style("lc-menu-toggle")(font := "inherit", cursor.pointer)
+
+  private val listStyle = style("lc-menu-list")(
+    position.absolute,
+    top            := "calc(100% + 4px)",
+    insetInlineEnd := "0",
+    zIndex         := 20,
+    minWidth.px(160),
+    maxHeight          := "min(420px, max(160px, calc(100vh - 80px)))",
+    overflow           := "hidden auto",
+    overscrollBehavior := "contain",
+    padding.px(6),
+    background   := Theme.surface.value,
+    border       := s"1px solid ${ Theme.border.value }",
+    borderRadius := Theme.radiusSmall.value,
+    boxShadow    := Theme.shadow.value,
+  )
+
+  private val itemStyle = style("lc-menu-item")(
+    display.flex,
+    alignItems.center,
+    gap.px(8),
+    width   := "100%",
+    padding := "8px 10px",
+    font    := "inherit",
+    fontSize.px(13),
+    textAlign  := "start",
+    color      := Theme.text.value,
+    background := "transparent",
+    border     := "none",
+    borderRadius.px(6),
+    cursor.pointer,
+    rule("&:hover")(
+      color      := Theme.accent.value,
+      background := Theme.accentSoft.value,
     ),
-    rule(".lc-menu-item")(
-      display.flex,
-      alignItems.center,
-      gap.px(8),
-      width   := "100%",
-      padding := "8px 10px",
-      font    := "inherit",
-      fontSize.px(13),
-      textAlign  := "start",
-      color      := Theme.text.value,
-      background := "transparent",
-      border     := "none",
-      borderRadius.px(6),
-      cursor.pointer,
-      rule("&:hover")(
-        color      := Theme.accent.value,
-        background := Theme.accentSoft.value,
-      ),
-    ),
+  )
+
+  private val styles = Stylesheet.layered(Theme.layer)(
+    menuStyle,
+    toggleStyle,
+    listStyle,
+    itemStyle,
   )
