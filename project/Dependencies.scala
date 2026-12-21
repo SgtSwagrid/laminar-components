@@ -6,7 +6,7 @@ object Dependencies:
   object V:
 
     val laminar = "18.0.0-M5"
-    val munit   = "1.3.6"
+    val munit   = "1.3.7"
 
   lazy val laminar = libraryDependencies ++= Seq(
     "com.raquo" %% "laminar"   % V.laminar,
