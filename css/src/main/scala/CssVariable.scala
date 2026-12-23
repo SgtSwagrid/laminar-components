@@ -6,7 +6,8 @@ import com.raquo.laminar.modifiers.SimpleKeySetter.StyleSetter
 
 /**
   * A custom property (`--name`), set as a style prop is and read with a
-  * fallback wherever nothing sets it:
+  * fallback wherever nothing sets it, or with none, where whatever reads it is
+  * always within something that sets it:
   *
   * {{{
   * val accent = CssVariable("--accent", "#4f46e5")
@@ -21,15 +22,15 @@ import com.raquo.laminar.modifiers.SimpleKeySetter.StyleSetter
   *   Its name, as `--accent`.
   *
   * @param fallback
-  *   Its value wherever the page leaves it unset.
+  *   Its value wherever the page leaves it unset, if it has one.
   */
-final case class CssVariable(name: String, fallback: String):
+final case class CssVariable(name: String, fallback: Option[String]):
 
   /** The property itself. */
   val prop: StyleProp[String] = styleProp(name)
 
   /** Its value, or the fallback, as a declaration's value reads it. */
-  val value: String = s"var($name, $fallback)"
+  val value: String = fallback.fold(s"var($name)")(or => s"var($name, $or)")
 
   /**
     * Sets the property.
@@ -41,3 +42,32 @@ final case class CssVariable(name: String, fallback: String):
     *   The declaration.
     */
   def := (to: String): StyleSetter[String, String] = prop := to
+
+object CssVariable:
+
+  /**
+    * Makes a custom property read with a fallback.
+    *
+    * @param name
+    *   Its name, as `--accent`.
+    *
+    * @param fallback
+    *   Its value wherever the page leaves it unset.
+    *
+    * @return
+    *   The property.
+    */
+  def apply(name: String, fallback: String): CssVariable =
+    CssVariable(name, Some(fallback))
+
+  /**
+    * Makes a custom property with no fallback, for one always set wherever it
+    * is read.
+    *
+    * @param name
+    *   Its name, as `--row-height`.
+    *
+    * @return
+    *   The property.
+    */
+  def apply(name: String): CssVariable = CssVariable(name, None)

@@ -66,15 +66,14 @@ class ReorderingSuite extends FunSuite:
     ).foreach(order =>
       assertEquals(
         drawn(order),
-        moved(
+        Reordering.moved(
           rows.indices.toVector,
           order.from,
           order.to,
         ),
       ),
     )
-
-  /** The rows with the one at `from` taken out and put back at `to`. */
-  private def moved(rows: Vector[Int], from: Int, to: Int): Vector[Int] = rows
-    .patch(from, Nil, 1)
-    .patch(to, Vector(rows(from)), 0)
+    assertEquals(
+      Reordering.moved(Vector(1, 2), 0, 2),
+      Vector(1, 2),
+    )

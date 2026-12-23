@@ -36,13 +36,16 @@ object Toggle:
     .distinct
 
   /**
-    * Folds flips and closings into whether something is open.
+    * Folds flips, openings and closings into whether something is open.
     *
     * @param flips
     *   The flips, each opening it if closed, else closing it.
     *
     * @param closings
     *   The closings.
+    *
+    * @param openings
+    *   The openings, each leaving it open.
     *
     * @return
     *   Whether it is open.
@@ -51,5 +54,13 @@ object Toggle:
     (
       flips: EventStream[Any],
       closings: EventStream[Any] = EventStream.empty,
+      openings: EventStream[Any] = EventStream.empty,
     )
-    : Signal[Boolean] = apply(flips.mapToUnit, closings).map(_.isDefined)
+    : Signal[Boolean] = EventStream
+    .merge(
+      flips.mapTo((open: Boolean) => !open),
+      openings.mapTo((_: Boolean) => true),
+      closings.mapTo((_: Boolean) => false),
+    )
+    .scanLeft(false)((open, change) => change(open))
+    .distinct

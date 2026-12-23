@@ -1,7 +1,8 @@
 package com.alecdorrington.laminarcss
 
 import com.alecdorrington.laminarcss.Css.{
-  fontFace, keyframes, media, rule, supports,
+  coarsePointer, container, fontFace, keyframes, media, reducedMotion, rule,
+  supports,
 }
 import com.alecdorrington.laminarcss.CssProps.{fontSource, insetInlineStart}
 import com.raquo.laminar.api.L.*
@@ -144,4 +145,28 @@ class CssSuite extends FunSuite:
         rule(s"input:checked + ${ track.selector }")(color := "red"),
       )),
       "input:checked + .track { color: red; }",
+    )
+
+  test("A container query wraps its rules, as a named media query does."):
+    assertEquals(
+      Css.render(List(
+        container("(max-width: 600px)")(rule(".card")(padding.px(8))),
+        reducedMotion(rule(".card")(transition := "none")),
+        rule(".card")(coarsePointer(padding.px(12))),
+      )),
+      List(
+        "@container (max-width: 600px) { .card { padding: 8px; } }",
+        "@media (prefers-reduced-motion: reduce) { .card { transition: none; } }",
+        "@media (pointer: coarse) { .card { padding: 12px; } }",
+      ).mkString("\n"),
+    )
+
+  test("A custom property is read with its fallback, or with none."):
+    assertEquals(
+      CssVariable("--brand", "navy").value,
+      "var(--brand, navy)",
+    )
+    assertEquals(
+      CssVariable("--row").value,
+      "var(--row)",
     )

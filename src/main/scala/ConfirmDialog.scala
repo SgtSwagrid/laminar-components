@@ -1,16 +1,13 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcss.Css.{media, rule, style}
-import com.alecdorrington.laminarcss.CssProps.inset
+import com.alecdorrington.laminarcss.Css.{rule, style}
 import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
-import com.raquo.laminar.codecs.Codec
-import org.scalajs.dom
 
 /**
-  * The page's one confirmation dialog, drawn by a single [[host]] at the root
-  * so that no ancestor of the asking control can clip it. Cancelling is the
-  * default.
+  * The page's one confirmation dialog, a [[Dialog]] drawn by a single [[host]]
+  * at the root so that no ancestor of the asking control can clip it.
+  * Cancelling is the default.
   *
   * Drawn as `.lc-confirm-dialog` over a `.lc-confirm-backdrop`, its question a
   * `.lc-confirm-subject` over a `.lc-confirm-consequence`, and its buttons
@@ -64,7 +61,6 @@ object ConfirmDialog:
       consequence: String,
       choices: List[Answer],
       cancelled: () => Unit,
-      opener: Option[dom.HTMLElement],
     )
 
   private val pending: Var[Option[Request]] = Var(None)
@@ -115,13 +111,8 @@ object ConfirmDialog:
       choices: List[Answer],
       cancelled: () => Unit = () => (),
     )
-    : Unit = pending.set(Some(Request(
-    subject,
-    consequence,
-    choices,
-    cancelled,
-    focused,
-  )))
+    : Unit =
+    pending.set(Some(Request(subject, consequence, choices, cancelled)))
 
   /**
     * Renders the dialog's host, mounted once at the root.
@@ -146,7 +137,6 @@ object ConfirmDialog:
         .signal
         .combineWith(active.distinct)
         .mapN((asked, open) => asked.filter(_ => open).map(dialog(_, cancel))),
-    documentEvents(_.onKeyDown) --> keyDown,
     active.updates.filterNot(identity) --> (_ => pending.set(None)),
   )
 
@@ -154,97 +144,45 @@ object ConfirmDialog:
     .now()
     .foreach: request =>
       pending.set(None)
-      request
-        .opener
-        .filter(opener => dom.document.contains(opener))
-        .foreach(_.focus())
       taken.fold(request.cancelled())(_.act())
 
-  /**
-    * Handles keys on the whole document, as a click on the dialog's text leaves
-    * the focus outside it.
-    */
-  private def keyDown(event: dom.KeyboardEvent): Unit =
-    if pending.now().isDefined then
-      event.key match
-        case "Escape" => answer(None)
-        case "Tab"    => trapFocus(event)
-        case _        => ()
-
-  private def trapFocus(event: dom.KeyboardEvent): Unit =
-    Option(dom.document.querySelector(dialogStyle.selector)).foreach: shown =>
-      val buttons = shown.querySelectorAll("button")
-      val first   = buttons(0).asInstanceOf[dom.HTMLElement]
-      val last    = buttons(buttons.length - 1).asInstanceOf[dom.HTMLElement]
-      val current = dom.document.activeElement
-      val entry   = if event.shiftKey then last else first
-      val target  =
-        if !shown.contains(current) then Some(entry)
-        else if event.shiftKey && current == first then Some(last)
-        else if !event.shiftKey && current == last then Some(first)
-        else None
-      target.foreach: element =>
-        event.preventDefault()
-        element.focus()
-
   private def dialog(request: Request, cancel: String): HtmlElement =
-    // Only a press and release both on the backdrop cancel, so that a drag
-    // begun inside the dialog does not.
-    val presses = new EventBus[Boolean]
-    div(
-      backdropStyle,
-      onMouseDown.map(beside) --> presses,
-      onClick
-        .filter(beside)
-        .compose(_.sample(presses.events.startWith(false)).filter(identity)) -->
-        (_ => answer(None)),
-      div(
-        dialogStyle,
-        role                                     := "alertdialog",
-        tabIndex                                 := -1,
-        htmlAttr("aria-modal", Codec.stringAsIs) := "true",
-        aria.labelledBy                          := subjectId,
-        aria.describedBy                         := consequenceId,
-        p(
-          idAttr := subjectId,
-          subjectStyle,
-          request.subject,
-        ),
-        p(
-          idAttr := consequenceId,
-          consequenceStyle,
-          request.consequence,
-        ),
-        div(
-          actionsStyle,
-          button(
-            cancel,
-            buttonStyle,
-            cancelStyle,
-            onMountFocus,
-            onClick --> (_ => answer(None)),
-          ),
-          request
-            .choices
-            .map(choice =>
-              button(
-                choice.caption,
-                buttonStyle,
-                if choice.danger then dangerStyle else answerStyle,
-                onClick --> (_ => answer(Some(choice))),
-              ),
-            ),
-        ),
+    Dialog(() => answer(None))(
+      dialogStyle,
+      role             := "alertdialog",
+      aria.labelledBy  := subjectId,
+      aria.describedBy := consequenceId,
+      p(
+        idAttr := subjectId,
+        subjectStyle,
+        request.subject,
       ),
-    )
-
-  private def beside(event: dom.MouseEvent): Boolean = event.target ==
-    event.currentTarget
-
-  private def focused: Option[dom.HTMLElement] =
-    dom.document.activeElement match
-      case element: dom.HTMLElement => Some(element)
-      case _                        => None
+      p(
+        idAttr := consequenceId,
+        consequenceStyle,
+        request.consequence,
+      ),
+      div(
+        actionsStyle,
+        button(
+          cancel,
+          buttonStyle,
+          cancelStyle,
+          onMountFocus,
+          onClick --> (_ => answer(None)),
+        ),
+        request
+          .choices
+          .map(choice =>
+            button(
+              choice.caption,
+              buttonStyle,
+              if choice.danger then dangerStyle else answerStyle,
+              onClick --> (_ => answer(Some(choice))),
+            ),
+          ),
+      ),
+    ).amend(cls := "lc-confirm-backdrop")
 
   private val subjectId = "lc-confirm-subject"
 
@@ -253,25 +191,8 @@ object ConfirmDialog:
   // Mounted among the page's columns, but adds no gap after them.
   private val hostStyle = style("lc-confirm-host")(display.contents)
 
-  private val backdropStyle = style("lc-confirm-backdrop")(
-    position.fixed,
-    inset  := "0",
-    zIndex := 100,
-    display.flex,
-    alignItems.center,
-    justifyContent.center,
-    background := "rgba(16, 24, 40, 0.35)",
-  )
-
-  private val dialogStyle = style("lc-confirm-dialog")(
-    width        := "min(480px, calc(100vw - 48px))",
-    padding      := "20px 22px 18px",
-    background   := Theme.surface.value,
-    border       := s"1px solid ${ Theme.border.value }",
-    borderRadius := Theme.radius.value,
-    boxShadow    := Theme.shadow.value,
-    media("(max-width: 960px)")(width := "calc(100vw - 32px)"),
-  )
+  private val dialogStyle =
+    style("lc-confirm-dialog")(width := "min(480px, 100%)")
 
   private val subjectStyle = style("lc-confirm-subject")(
     margin := "0 0 6px",
@@ -335,7 +256,6 @@ object ConfirmDialog:
 
   private val styles = Stylesheet.layered(Theme.layer)(
     hostStyle,
-    backdropStyle,
     dialogStyle,
     subjectStyle,
     consequenceStyle,

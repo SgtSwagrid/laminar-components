@@ -8,10 +8,13 @@ import scala.collection.mutable
 /**
   * Tabs over one pane at a time, each pane built when its tab is first opened
   * and kept, so that a half-filled form survives a look at another tab. Which
-  * tab is open is a mode of the page, not where it is.
+  * tab is open is a mode of the page, not where it is, unless the page draws
+  * only the [[strip]] and shows what each tab opens itself, as for the places
+  * within a page.
   *
   * Drawn as `.lc-tabs`, its tabs `.lc-tab` (`.lc-tab-current` while open) in a
-  * `.lc-tab-strip`, each name a `.lc-tab-label`.
+  * `.lc-tab-strip` (`.lc-tab-strip-segmented` where drawn so), each name a
+  * `.lc-tab-label`.
   */
 object Tabs:
 
@@ -37,6 +40,46 @@ object Tabs:
       icon: Option[SvgElement] = None,
       mark: Modifier[HtmlElement] = emptyMod,
     )
+
+  /**
+    * A tab of a strip with no panes, which opens whatever choosing it does.
+    *
+    * @param label
+    *   The tab's name.
+    *
+    * @param current
+    *   Whether it is the one open.
+    *
+    * @param choose
+    *   What choosing it does, never asked of the one already open.
+    *
+    * @param shown
+    *   Whether it is offered at all.
+    *
+    * @param icon
+    *   An icon drawn before its name, if any.
+    *
+    * @param mark
+    *   Anything drawn after its name, such as a count.
+    */
+  final case class Choice
+    (
+      label: String,
+      current: Signal[Boolean],
+      choose: () => Unit,
+      shown: Signal[Boolean] = Val(true),
+      icon: Option[SvgElement] = None,
+      mark: Modifier[HtmlElement] = emptyMod,
+    )
+
+  /** How a strip of tabs is drawn. */
+  enum Look:
+
+    /** Along a line, the open tab underlined. */
+    case Underlined
+
+    /** As the segments of one control, the open tab filled. */
+    case Segmented
 
   /**
     * Renders tabs, opening each as it is chosen, the first to begin with.
@@ -80,36 +123,62 @@ object Tabs:
     val built = mutable.Map.empty[Int, HtmlElement]
     val open  = current.distinct
     div(
-      styles,
       cls := "lc-tabs",
-      div(
-        stripStyle,
-        role := "tablist",
-        tabs.zipWithIndex.map((tab, index) => handle(tab, index, open, choose)),
+      strip(
+        tabs
+          .zipWithIndex
+          .map((tab, index) =>
+            Choice(
+              tab.label,
+              open.map(_ == index),
+              () => choose.onNext(index),
+              icon = tab.icon,
+              mark = tab.mark,
+            ),
+          ),
       ),
       child <--
         open.map(index => built.getOrElseUpdate(index, tabs(index).content())),
     )
 
-  private def handle
+  /**
+    * Renders a strip of tabs alone, what each opens being the caller's to show.
+    *
+    * @param choices
+    *   The tabs.
+    *
+    * @param look
+    *   How the strip is drawn.
+    *
+    * @return
+    *   The strip.
+    */
+  def strip
     (
-      tab: Tab,
-      index: Int,
-      current: Signal[Int],
-      choose: Observer[Int],
+      choices: List[Choice],
+      look: Look = Look.Underlined,
     )
-    : HtmlElement =
-    val open = current.map(_ == index)
-    button(
-      tabStyle,
-      role := "tab",
-      currentStyle.when(open),
-      aria.selected <-- open,
-      onClick.mapTo(index) --> choose,
-      tab.icon,
-      span(tab.label, cls := "lc-tab-label"),
-      tab.mark,
-    )
+    : HtmlElement = div(
+    styles,
+    stripStyle,
+    segmentedStyle.when(look == Look.Segmented),
+    role := "tablist",
+    choices.map(handle),
+  )
+
+  private def handle(choice: Choice): HtmlElement = button(
+    typ := "button",
+    tabStyle,
+    role := "tab",
+    currentStyle.when(choice.current),
+    aria.selected <-- choice.current,
+    Visible.when(choice.shown),
+    onClick.compose(_.sample(choice.current).filterNot(identity)) -->
+      (_ => choice.choose()),
+    choice.icon,
+    span(choice.label, cls := "lc-tab-label"),
+    choice.mark,
+  )
 
   private val stripStyle = style("lc-tab-strip")(
     display.flex,
@@ -138,5 +207,30 @@ object Tabs:
     borderBottomColor := Theme.accent.value,
   )
 
-  private val styles =
-    Stylesheet.layered(Theme.layer)(stripStyle, tabStyle, currentStyle)
+  // One control of several segments, as wide as they are.
+  private val segmentedStyle = style("lc-tab-strip-segmented")(
+    display.inlineFlex,
+    gap.px(0),
+    marginBottom.px(0),
+    padding.px(3),
+    background   := Theme.surface.value,
+    border       := s"1px solid ${ Theme.border.value }",
+    borderRadius := Theme.radiusSmall.value,
+    rule(s"& > ${ tabStyle.selector }")(
+      padding := "6px 12px",
+      border  := "none",
+      marginBottom.px(0),
+      borderRadius.px(6),
+    ),
+    rule(s"& > ${ currentStyle.selector }")(
+      fontWeight := "600",
+      background := Theme.accentSoft.value,
+    ),
+  )
+
+  private val styles = Stylesheet.layered(Theme.layer)(
+    stripStyle,
+    tabStyle,
+    currentStyle,
+    segmentedStyle,
+  )
