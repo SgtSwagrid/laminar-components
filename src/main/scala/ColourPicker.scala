@@ -11,11 +11,11 @@ import com.raquo.laminar.codecs.Codec
 import org.scalajs.dom
 
 /**
-  * A swatch opening a popover that chooses a colour from given swatches, by
-  * shade and hue, or by its `#rrggbb` code. The popover is `position: fixed`
-  * and placed again beside its swatch on every scroll, so that a scrolling list
-  * cannot clip it. A colour is chosen only once a gesture settles (a drag let
-  * go), never mid-drag, so that choosing may ask a question or save.
+  * A swatch opening a [[Popover]] that chooses a colour from given swatches, by
+  * shade and hue, or by its `#rrggbb` code. The popover is fixed over the page,
+  * so that a scrolling list cannot clip it. A colour is chosen only once a
+  * gesture settles (a drag let go), never mid-drag, so that choosing may ask a
+  * question or save.
   *
   * Drawn as `.lc-colour-picker`, its swatch `.lc-colour-swatch`, and its
   * popover `.lc-colour-popover`, holding the `.lc-colour-presets`
@@ -67,33 +67,16 @@ object ColourPicker:
     )
     : HtmlElement =
     val draft   = Var(Hsv(0, 0, 0))
-    val flips   = new EventBus[Unit]
     val commits = new EventBus[String]
-    div(
+    Popover(
+      open => swatch(colour, open, draft, labels),
+      Popover.Placement.Fixed,
+    )(_ => popover(draft, commits.writer, swatches, labels)).amend(
       styles,
       pickerStyle,
-      commits.events.withCurrentValueOf(colour) -->
-        { (code, chosen) => if code != chosen then choose(code) },
-      inContext: picker =>
-        val open = Toggle.flag(
-          flips.events,
-          EventStream.merge(
-            documentEvents(_.onClick).filterNot(event =>
-              picker.ref.contains(event.target.asInstanceOf[dom.Node]),
-            ),
-            documentEvents(_.onKeyDown).filter(_.key == "Escape"),
-          ),
-        )
-        List(
-          swatch(colour, open, draft, flips.writer, labels),
-          child.maybe <-- open.map(Option.when(_)(popover(
-            picker.ref,
-            draft,
-            commits.writer,
-            swatches,
-            labels,
-          ))),
-        ),
+      commits.events.withCurrentValueOf(colour) --> { (code, chosen) =>
+        if code != chosen then choose(code)
+      },
     )
 
   private def swatch
@@ -101,29 +84,23 @@ object ColourPicker:
       colour: Signal[String],
       open: Signal[Boolean],
       draft: Var[Hsv],
-      flip: Observer[Unit],
       labels: Labels,
     )
-    : HtmlElement = button(
-    typ := "button",
+    : Modifier[HtmlElement] = List[Modifier[HtmlElement]](
     swatchStyle,
     aria.label := labels.colour,
     hasPopup   := "dialog",
-    aria.expanded <-- open,
     backgroundColor <--
       open
         .combineWith(draft.signal, colour)
         .mapN((shown, chosen, code) => if shown then chosen.code else code),
     onClick.compose(_.withCurrentValueOf(open, colour)) --> {
-      (_, shown, code) =>
-        if !shown then Hsv.parse(code).foreach(draft.set)
-        flip.onNext(())
+      (_, shown, code) => if !shown then Hsv.parse(code).foreach(draft.set)
     },
   )
 
   private def popover
     (
-      exemplar: dom.Element,
       draft: Var[Hsv],
       choose: Observer[String],
       swatches: Seq[String],
@@ -138,13 +115,6 @@ object ColourPicker:
       popoverStyle,
       role       := "dialog",
       aria.label := labels.colour,
-      onMountCallback(context => place(context.thisNode.ref, exemplar)),
-      inContext(popover =>
-        List(
-          documentEvents(_.onScroll.useCapture),
-          windowEvents(_.onResize),
-        ).map(_ --> (_ => place(popover.ref, exemplar))),
-      ),
       presets(draft, pick, swatches),
       field(draft, pick, settle, labels),
       hue(draft, settle, labels),
@@ -191,18 +161,13 @@ object ColourPicker:
     aria.valueText <-- draft.signal.map(_.code),
     backgroundColor <-- draft.signal.map(_.pure.code),
     inContext(field =>
-      List(
-        onPointerDown --> { event =>
-          field.ref.setPointerCapture(event.pointerId)
-          draft.update(pointed(field.ref, event))
-        },
-        onPointerMove.filter(event =>
-          field.ref.hasPointerCapture(event.pointerId),
-        ) --> (event => draft.update(pointed(field.ref, event))),
-        onPointerUp.filter(event =>
-          field.ref.hasPointerCapture(event.pointerId),
-        ) --> (_ => settle()),
-      ),
+      Drag.of:
+        case Drag.Step.Began(held) =>
+          field.ref.focus()
+          draft.update(pointed(field.ref, held.to))
+        case Drag.Step.Moved(held)  => draft.update(pointed(field.ref, held.to))
+        case Drag.Step.Dropped(_)   => settle()
+        case Drag.Step.Cancelled(_) => (),
     ),
     onKeyDown.filter(event => arrows.contains(event.key)).preventDefault -->
       (event => pick(nudged(draft.now(), event))),
@@ -213,17 +178,11 @@ object ColourPicker:
     ),
   )
 
-  private def pointed
-    (
-      field: dom.Element,
-      event: dom.PointerEvent,
-    )
-    (colour: Hsv)
-    : Hsv =
+  private def pointed(field: dom.Element, at: Drag.Point)(colour: Hsv): Hsv =
     val box = field.getBoundingClientRect()
     colour.copy(
-      saturation = unit((event.clientX - box.left) / box.width),
-      value = 1 - unit((event.clientY - box.top) / box.height),
+      saturation = unit((at.x - box.left) / box.width),
+      value = 1 - unit((at.y - box.top) / box.height),
     )
 
   private val arrows: Map[String, (Int, Int)] = Map(
@@ -247,23 +206,14 @@ object ColourPicker:
       settle: () => Unit,
       labels: Labels,
     )
-    : HtmlElement = input(
-    typ := "range",
-    hueStyle,
-    dir        := "ltr",
-    minAttr    := "0",
-    maxAttr    := "360",
-    stepAttr   := "1",
-    aria.label := labels.hue,
-    controlled(
-      value <-- draft.signal.map(_.hue.round.toString),
-      onInput.mapToValue -->
-        (raw =>
-          raw.toDoubleOption.foreach(hue => draft.update(_.copy(hue = hue)))
-        ),
-    ),
-    onChange --> (_ => settle()),
-  )
+    : HtmlElement = Slider.field(
+    labels.hue,
+    draft.signal.map(_.hue.round.toDouble),
+    hue => draft.update(_.copy(hue = hue)),
+    settle,
+    most = 360,
+    step = Some(1),
+  )(hueStyle, dir := "ltr")
 
   private def code
     (
@@ -282,53 +232,6 @@ object ColourPicker:
     onInput.mapToValue --> (text => Hsv.parse(text).foreach(pick)),
     inContext(field => onBlur --> (_ => field.ref.value = draft.now().code)),
   )
-
-  private def place
-    (
-      popover: dom.HTMLElement,
-      exemplar: dom.Element,
-    )
-    : Unit =
-    val box  = exemplar.getBoundingClientRect()
-    val page = dom.document.documentElement
-    // Fixed positions are physical in either direction, so this sets `left`,
-    // and the direction picks only which edge of the anchor to start from.
-    val start =
-      if dom.window.getComputedStyle(exemplar).direction == "rtl" then
-        box.right - popover.offsetWidth
-      else box.left
-    val height = popover.offsetHeight
-    popover.style.left = pixels(within(
-      start,
-      popover.offsetWidth,
-      page.clientWidth,
-    ))
-    popover.style.top = pixels(within(
-      beside(box, height, page.clientHeight),
-      height,
-      page.clientHeight,
-    ))
-
-  private def beside
-    (
-      box: dom.DOMRect,
-      height: Double,
-      room: Double,
-    )
-    : Double =
-    val below = box.bottom + apart
-    if below + height <= room - clearance || room - box.bottom >= box.top then
-      below
-    else box.top - apart - height
-
-  private def pixels(length: Double): String = s"${ length }px"
-
-  private def within(at: Double, size: Double, room: Double): Double = at min
-    (room - size - clearance) max clearance
-
-  private val apart = 6.0
-
-  private val clearance = 8.0
 
   private def unit(fraction: Double): Double = fraction max 0 min 1
 
@@ -365,8 +268,6 @@ object ColourPicker:
   )
 
   private val popoverStyle = style("lc-colour-popover")(
-    position.fixed,
-    zIndex := 30,
     display.flex,
     flexDirection.column,
     gap.px(12),

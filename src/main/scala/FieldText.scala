@@ -1,6 +1,7 @@
 package com.alecdorrington.laminarcomponents
 
 import com.raquo.laminar.api.L.*
+import org.scalajs.dom
 
 /**
   * A field's text: whichever came last, the typing or a change of `put`, so
@@ -35,3 +36,43 @@ object FieldText:
     */
   def clearedBy(clearings: EventStream[Any]): FieldText =
     FieldText(clearings.mapTo("").startWith(""))
+
+  /**
+    * Makes a field edit text stored elsewhere, such as a name, which is sent
+    * only as the field is left. The stored text replaces the field's only while
+    * the field is unfocused, so that an untouched field never undoes a change
+    * made elsewhere, and a field left blank, or as it was found, shows the
+    * stored text again.
+    *
+    * @param stored
+    *   The text as stored.
+    *
+    * @param commit
+    *   The callback given the text the field was left with, trimmed, never
+    *   blank nor the stored text, and a function putting the stored text back
+    *   in the field, as when the change is refused.
+    *
+    * @return
+    *   The modifier making its field edit the text.
+    */
+  def committed
+    (stored: Signal[String])
+    (commit: (String, () => Unit) => Unit)
+    : Modifier[Input] = inContext[Input]: field =>
+    List(
+      stored --> { text =>
+        if dom.document.activeElement != field.ref then field.ref.value = text
+      },
+      field
+        .events(onFocus.mapToValue)
+        .flatMapSwitch(before =>
+          field.events(onBlur.mapToValue).map((before, _)),
+        )
+        .withCurrentValueOf(stored) --> { (before, typed, kept) =>
+          val restore = () => field.ref.value = kept
+          val changed = typed.trim
+          if changed.isEmpty || typed == before || changed == kept then
+            restore()
+          else commit(changed, restore)
+        },
+    )

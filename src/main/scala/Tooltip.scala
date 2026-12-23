@@ -1,6 +1,6 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcss.Css.{keyframes, media, rule, style}
+import com.alecdorrington.laminarcss.Css.{keyframes, reducedMotion, rule, style}
 import com.alecdorrington.laminarcss.CssProps.{
   hyphens, maxBlockSize, maxInlineSize,
 }
@@ -393,9 +393,7 @@ object Tooltip:
     keyframes("lc-tooltip-in")(
       rule("from")(opacity := 0, transform := "scale(0.94)"),
     ),
-    media("(prefers-reduced-motion: reduce)")(
-      rule(tooltipStyle.selector)(animation := "none"),
-    ),
+    reducedMotion(rule(tooltipStyle.selector)(animation := "none")),
     bodyStyle,
     textStyle,
   )

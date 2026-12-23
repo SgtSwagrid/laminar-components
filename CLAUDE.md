@@ -34,6 +34,14 @@ It is two Scala.js modules, each depending on Laminar alone:
   in rules as `Theme.accent.value`. Every component's classes are `Css.style`s, named `<part>Style`, as the plain
   name is often the part's builder; a class toggled by a flag or signal is `style.when(...)`, and a hook
   class with no rule of the library's own (`lc-tabs`, `lc-tab-label`, `lc-tooltip-host`) stays a plain `cls`.
+- One foundation per kind of thing, and the rest built on it, never beside it: a pointer followed from a press is a
+  `Drag` (`SidePanel`'s edge, `ColourPicker`'s shades, `Reordering.rows`); whatever a button opens beside itself is a
+  `Popover` (`Menu`, `ColourPicker`); whatever lies over the page is a `Dialog` (`ConfirmDialog`); a button showing and
+  hiding something in place is a `Disclosure`; tabs are `Tabs` (`apply` over `strip`); a range field is `Slider.field`
+  (`Slider`, `ColourPicker`'s hue). A new component that overlaps one of these extends or uses it.
+- Stylesheets of the layer apply in the order they are first used, so a component built on another must not rely on
+  outweighing the other's rule of equal specificity: have the foundation leave the property unset, or expose a custom
+  property (`Popover`'s `--lc-popover-room`, which `Menu` reads for its greatest height).
 - A component object's private vals must not take a style prop's name (`gap`, `margin`, `top`...): inside the object
   they shadow Laminar's, and its stylesheet then fails to compile.
 - Values are encoded by `Css` itself (`String.valueOf`, a derived prop's `encode`), never by Laminar's `cssValue`,

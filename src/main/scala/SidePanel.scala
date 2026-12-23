@@ -77,37 +77,22 @@ object SidePanel:
 
   private val most: StyleProp[String] = styleProp("--lc-side-panel-max-width")
 
-  private def edge(side: Side): HtmlElement = div(
-    edgeStyle,
-    aria.hidden := true,
-    inContext(edge =>
-      val holding =
-        (event: dom.PointerEvent) => edge.ref.hasPointerCapture(event.pointerId)
-      List(
-        cls(held) <--
-          EventStream
-            .merge(
-              edge.events(onPointerDown.filter(_.button == 0)).mapTo(true),
-              edge.events(lostPointerCapture).mapTo(false),
-            )
-            .startWith(false),
-        onPointerDown.filter(_.button == 0) --> { event =>
-          event.preventDefault()
-          edge.ref.setPointerCapture(event.pointerId)
-        },
-        onPointerMove.filter(holding) -->
-          (event =>
-            widen(
-              edge.ref.parentElement,
-              side,
-              event.clientX,
-            )
-          ),
-        onDblClick -->
-          (_ => edge.ref.parentElement.style.removeProperty(dragged): Unit),
+  private def edge(side: Side): HtmlElement =
+    val drag = Drag[Unit]()
+    div(
+      edgeStyle,
+      aria.hidden := true,
+      drag.grip(()),
+      cls(held) <-- drag.held.map(_.isDefined),
+      inContext(edge =>
+        List(
+          drag.steps.collect { case Drag.Step.Moved(held) => held.to.x } -->
+            (x => widen(edge.ref.parentElement, side, x)),
+          onDblClick -->
+            (_ => edge.ref.parentElement.style.removeProperty(dragged): Unit),
+        ),
       ),
-    ),
-  )
+    )
 
   /**
     * Moves the panel's edge to `x`, no further than its greatest width and its

@@ -62,6 +62,9 @@ a `Boolean` or a signal of one. Rules for any selector are written with `rule`, 
 A rule nested in another applies within it, `&` standing for the outer rule's selector (else a descendant of it), as in
 CSS nesting, but each is written out whole, for any browser. Import `media` by name, as Laminar has one of its own.
 
+Besides `media` and `supports`, `container(query)` makes rules for a container's size (`@container`), and the commonest
+media queries are named, so that none is mistyped: `reducedMotion`, `coarsePointer` and `finePointer`.
+
 A [`CssVariable`](src/main/scala/CssVariable.scala) is a custom property, set as a style prop is and read with a
 fallback:
 
@@ -70,6 +73,9 @@ val accent = CssVariable("--accent", "#4f46e5")
 
 Stylesheet(rule(":root")(accent := "#0b7a75"), rule(".button")(background := accent.value))
 ```
+
+One made with a name alone (`CssVariable("--row-height")`) has no fallback, for a property always set wherever it is
+read.
 
 `Stylesheet.layered(layer)` puts a stylesheet's rules in a cascade layer, which any rule in no layer outweighs, so that
 a library's look can be restyled without matching its selectors.

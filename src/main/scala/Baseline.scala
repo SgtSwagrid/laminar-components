@@ -46,6 +46,34 @@ object Baseline:
     at
 
   /**
+    * Measures how far an element's text boxes reach below the baseline of their
+    * text, which a hidden, empty inline block within it shows by standing on
+    * it: what turns the foot of a box the browser reports for some text into
+    * the baseline the text stands on.
+    *
+    * @param element
+    *   The element, laid out on the page.
+    *
+    * @return
+    *   The distance, in pixels, or `0` for an element laid out nowhere.
+    */
+  def descent(element: dom.HTMLElement): Double =
+    val probe = dom.document.createElement("span").asInstanceOf[dom.HTMLElement]
+    val stand = dom.document.createElement("span").asInstanceOf[dom.HTMLElement]
+    probe.style.position = "absolute"
+    probe.style.visibility = "hidden"
+    stand.style.display = "inline-block"
+    probe.appendChild(dom.document.createTextNode("\u00a0"))
+    probe.appendChild(stand)
+    element.appendChild(probe)
+    val text = dom.document.createRange()
+    text.selectNodeContents(probe.firstChild)
+    val below = text.getBoundingClientRect().bottom -
+      stand.getBoundingClientRect().bottom
+    element.removeChild(probe)
+    below
+
+  /**
     * Moves an offset on the screen onto the nearest device pixel.
     *
     * @param at

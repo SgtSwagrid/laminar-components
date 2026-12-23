@@ -140,13 +140,32 @@ class TextCaret(aside: String):
     )
     : Int =
     val half = TextCaret.lineHeight(root) / 2
-    val tops = rects(root, 0, text.length)
+    val tops = lines(root, text.length)
+    spot(root, text, offset).fold(0)(at => tops.count(_ < at.top - half))
+
+  /**
+    * Finds the lines an element's text is drawn on, its line breaks' boxes
+    * standing for its empty lines.
+    *
+    * @param root
+    *   The element.
+    *
+    * @param length
+    *   The length of the element's own text.
+    *
+    * @return
+    *   Each line's distance from the window's top edge, in pixels, from the
+    *   first line down.
+    */
+  def lines(root: dom.Element, length: Int): List[Double] =
+    val half = TextCaret.lineHeight(root) / 2
+    rects(root, 0, length)
       .map(_.top)
       .sorted
-      .foldLeft(List.empty[Double])((lines, top) =>
-        if lines.headOption.exists(top - _ < half) then lines else top :: lines,
+      .foldLeft(List.empty[Double])((found, top) =>
+        if found.headOption.exists(top - _ < half) then found else top :: found,
       )
-    spot(root, text, offset).fold(0)(at => tops.count(_ < at.top - half))
+      .reverse
 
   /**
     * Reads the page's selection as far as an element's text goes.

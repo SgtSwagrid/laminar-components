@@ -11,8 +11,8 @@ import com.raquo.laminar.nodes.ReactiveElement
 /**
   * Stylesheets written in Scala, with Laminar's own typed style props: rules
   * for selectors, holding what an element's inline styles cannot, its states
-  * (`:hover`), its parts (`::after`), and styles for some media alone
-  * (`@media`), with keyframes and font faces besides.
+  * (`:hover`), its parts (`::after`), and styles for some media or containers
+  * alone (`@media`, `@container`), with keyframes and font faces besides.
   *
   * A rule nested in another applies within it, its `&` standing for the outer
   * rule's selector (else a descendant of it), as in CSS nesting, but each is
@@ -214,6 +214,59 @@ object Css:
     */
   def supports(condition: String)(parts: Part*): Conditional =
     Conditional(s"@supports $condition", parts)
+
+  /**
+    * Makes rules apply only while a container an element lies in meets a
+    * condition, the container being an ancestor with a `container-type`.
+    *
+    * @param query
+    *   The container query, as `(max-width: 600px)`, or `sidebar (min-width:
+    *   20em)` for a container of that name.
+    *
+    * @param parts
+    *   The rules, and nested in a rule, declarations for its selector.
+    *
+    * @return
+    *   The conditional rules.
+    */
+  def container(query: String)(parts: Part*): Conditional =
+    Conditional(s"@container $query", parts)
+
+  /**
+    * Makes rules apply only for a reader who asked for less motion.
+    *
+    * @param parts
+    *   The rules, and nested in a rule, declarations for its selector.
+    *
+    * @return
+    *   The conditional rules.
+    */
+  def reducedMotion(parts: Part*): Conditional =
+    media("(prefers-reduced-motion: reduce)")(parts*)
+
+  /**
+    * Makes rules apply only where the main pointer is imprecise, as a finger on
+    * a touch screen is.
+    *
+    * @param parts
+    *   The rules, and nested in a rule, declarations for its selector.
+    *
+    * @return
+    *   The conditional rules.
+    */
+  def coarsePointer(parts: Part*): Conditional =
+    media("(pointer: coarse)")(parts*)
+
+  /**
+    * Makes rules apply only where the main pointer is precise, as a mouse is.
+    *
+    * @param parts
+    *   The rules, and nested in a rule, declarations for its selector.
+    *
+    * @return
+    *   The conditional rules.
+    */
+  def finePointer(parts: Part*): Conditional = media("(pointer: fine)")(parts*)
 
   /**
     * Makes an animation's keyframes.

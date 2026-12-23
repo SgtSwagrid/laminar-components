@@ -8,8 +8,8 @@ import com.alecdorrington.laminarcss.Stylesheet
 import com.raquo.laminar.api.L.*
 
 /**
-  * A drop-down menu, closed by a choice, a click elsewhere, or Escape. Its own
-  * clicks never reach the document, so opening one never closes it.
+  * A drop-down menu, a [[Popover]] of choices, closed by a choice, a click
+  * elsewhere, or Escape.
   *
   * Drawn as `.lc-menu`, its button `.lc-menu-toggle`, the list `.lc-menu-list`
   * and its choices `.lc-menu-item`.
@@ -31,33 +31,9 @@ object Menu:
   def apply
     (toggle: Modifier[HtmlElement]*)
     (items: (() => Unit) => List[HtmlElement])
-    : HtmlElement =
-    val flips    = new EventBus[Unit]
-    val choices  = new EventBus[Unit]
-    val closings = EventStream.merge(
-      choices.events,
-      documentEvents(_.onClick),
-      documentEvents(_.onKeyDown).filter(_.key == "Escape"),
-    )
-    div(
-      styles,
-      menuStyle,
-      button(
-        toggleStyle,
-        toggle,
-        onClick.stopPropagation.mapToUnit --> flips,
-      ),
-      child.maybe <--
-        Toggle
-          .flag(flips.events, closings)
-          .map(shown =>
-            Option.when(shown)(div(
-              listStyle,
-              onClick --> (_.stopPropagation()),
-              items(() => choices.emit(())),
-            )),
-          ),
-    )
+    : HtmlElement = Popover(_ =>
+    List[Modifier[HtmlElement]](cls := "lc-menu-toggle", toggle),
+  )(close => div(listStyle, items(close))).amend(styles, cls := "lc-menu")
 
   /**
     * Renders a choice of a menu.
@@ -86,18 +62,10 @@ object Menu:
     },
   )
 
-  private val menuStyle = style("lc-menu")(position.relative)
-
-  private val toggleStyle =
-    style("lc-menu-toggle")(font := "inherit", cursor.pointer)
-
   private val listStyle = style("lc-menu-list")(
-    position.absolute,
-    top            := "calc(100% + 4px)",
     insetInlineEnd := "0",
-    zIndex         := 20,
     minWidth.px(160),
-    maxHeight          := "min(420px, max(160px, calc(100vh - 80px)))",
+    maxHeight          := "min(420px, max(160px, var(--lc-popover-room)))",
     overflow           := "hidden auto",
     overscrollBehavior := "contain",
     padding.px(6),
@@ -127,9 +95,4 @@ object Menu:
     ),
   )
 
-  private val styles = Stylesheet.layered(Theme.layer)(
-    menuStyle,
-    toggleStyle,
-    listStyle,
-    itemStyle,
-  )
+  private val styles = Stylesheet.layered(Theme.layer)(listStyle, itemStyle)

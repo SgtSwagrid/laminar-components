@@ -1,6 +1,6 @@
 package com.alecdorrington.laminarcomponents
 
-import com.alecdorrington.laminarcss.Css.{media, rule, style}
+import com.alecdorrington.laminarcss.Css.{coarsePointer, rule, style}
 import com.alecdorrington.laminarcss.CssProps.{
   appearance, borderBlockStart, borderInlineStart, fontVariantNumeric,
   placeItems, strokeWidth, touchAction, userSelect, webkitTouchCallout,
@@ -317,7 +317,7 @@ object NumberInput:
       appearance := "none",
     ),
     // A finger needs wider arrows than a pointer.
-    media("(pointer: coarse)")(stepsWidth := "28px"),
+    coarsePointer(stepsWidth := "28px"),
   )
 
   private val styles = Stylesheet.layered(Theme.layer)(
