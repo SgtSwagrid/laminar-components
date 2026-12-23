@@ -55,13 +55,16 @@ See [README.md](README.md) for usage.
 
 ### Where this code lives
 
-This repository is a mirror. The library is developed inside a larger private project, beneath `laminar-components/`,
-and every file here is copied from there by [GitHub Graph](https://github.com/SgtSwagrid/github-graph) whenever that
-project's `main` changes, overwriting whatever is here. So make changes there, never here. The shared configuration
-(workflows, Scalafmt, IDE settings, `project/plugins-common.sbt` and `project/plugins-library.sbt`) comes from further
-upstream still, in [Scala Library Config](https://github.com/SgtSwagrid/scala-library-config), which syncs into the
-private project's `laminar-components/` first. `build.sbt`, `release.sbt`, `project/Dependencies.scala`,
-`project/plugins-scalajs.sbt`, `README.md` and this file belong to the library.
+Laminar Components is developed here: make every change in this repository, by pull request. The shared configuration
+(workflows, Scalafmt, IDE settings, `project/plugins-common.sbt` and `project/plugins-library.sbt`, `LICENSE.md`,
+`CONTRIBUTING.md`) is synced into it from [Scala Library Config](https://github.com/SgtSwagrid/scala-library-config) by
+[GitHub Graph](https://github.com/SgtSwagrid/github-graph), which overwrites local edits, so change those files there.
+`build.sbt`, `release.sbt`, `project/Dependencies.scala`, `project/plugins-scalajs.sbt`, `README.md`, this file and the
+sources belong to the library.
+
+Other projects build it from source, at the commit of `main` their own build names, so a change one of them needs
+reaches it once it is on `main` here and their commit is moved there. Where two builds loaded together both depend on
+this library, both must name the same commit of it. A release is only needed to publish it.
 
 ### Build
 
