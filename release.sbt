@@ -1,7 +1,8 @@
 ThisBuild / description :=
   "Components for Laminar, styled in Scala: tooltips, dialogs, menus, tabs, switches, a colour picker and more."
 
-ThisBuild / homepage := Some(uri("https://github.com/SgtSwagrid/laminar-components"))
+ThisBuild / homepage :=
+  Some(uri("https://github.com/SgtSwagrid/laminar-components"))
 
 ThisBuild / organization         := "com.alecdorrington"
 ThisBuild / organizationName     := "SgtSwagrid"
