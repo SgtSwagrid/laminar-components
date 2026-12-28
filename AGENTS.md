@@ -59,7 +59,7 @@ Laminar Components is developed here: make every change in this repository, by p
 (workflows, Scalafmt, IDE settings, `project/plugins-common.sbt` and `project/plugins-library.sbt`, `LICENSE.md`,
 `CONTRIBUTING.md`) is synced into it from [Scala Library Config](https://github.com/SgtSwagrid/scala-library-config) by
 [GitHub Graph](https://github.com/SgtSwagrid/github-graph), which overwrites local edits, so change those files there.
-`build.sbt`, `release.sbt`, `project/Dependencies.scala`, `project/plugins-scalajs.sbt`, `README.md`, this file and the
+`build.sbt`, `project/Dependencies.scala`, `project/plugins-scalajs.sbt`, `README.md`, this file and the
 sources belong to the library.
 
 Other projects build it from source, at the commit of `main` their own build names, so a change one of them needs
@@ -82,8 +82,6 @@ this library, both must name the same commit of it. A release is only needed to 
 
 - When the user asks for help with a compilation or type error, start by running `sbt compile` to see the error for yourself.
   If there are many errors, making it unclear which one the user is referring to, ask them to clarify, and then focus only on that issue.
-- IntelliJ MCP integration is active. When a request seems to implicitly refer to something the user is looking at, always check
-  `mcp__ide__getDiagnostics` first to see which file(s) are open and get associated diagnostics (errors, warnings, and info hints with line numbers).
 
 #### Testing
 
