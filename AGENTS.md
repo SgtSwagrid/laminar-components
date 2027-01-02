@@ -70,9 +70,8 @@ this library, both must name the same commit of it. A release is only needed to 
 
 - The root project `laminar-components` is the components library, published as `laminar-components`, for Scala.js
   alone, and aggregates `laminar-css` (in `css/`), published as `laminar-css` from the same release. Their ids are the
-  libraries' names because the private project includes this build by reference
-  (`ProjectRef(file("laminar-components"), "laminar-components")`, and likewise `laminar-css`), alongside projects of
-  its own.
+  libraries' names because a build that includes this one by reference names each project by it
+  (`Sources.project("SgtSwagrid/laminar-components", …, "laminar-components")`, and likewise `laminar-css`).
 - The library must never depend on anything in the project that includes it.
 - Versions come from git tags (`sbt-ci-release`); publishing a GitHub release publishes to Maven Central.
 
